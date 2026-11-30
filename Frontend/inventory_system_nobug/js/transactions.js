@@ -199,10 +199,17 @@ function updateTransaction(id, data) {
 }
 
 /* ------------------------------ Filters ------------------------------ */
-// narrows the list by what was chosen in the Filters pop-up
+function formatDate(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+  if (!m) return value;
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+// narrows the list by what was chosen in the Filters pop-up (and the top bar search)
 function applyTxFilters(list) {
   const f = txFilters;
   return list.filter(function (t) {
+    if (!SiteSearch.matches([t.id, t.product, t.category, t.type, t.status, t.date, formatDate(t.date)])) return false;   // top bar search
     if (f.from && String(t.date) < f.from) return false;
     if (f.to && String(t.date) > f.to) return false;
     if (f.type && t.type !== f.type) return false;
@@ -231,12 +238,6 @@ const TX_STATUS_CLASS = {
 };
 
 const TX_PENCIL = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 000-1.4l-2.35-2.35a1 1 0 00-1.4 0l-1.85 1.85 3.75 3.75 1.85-1.85z"/></svg>';
-
-function formatDate(value) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
-  if (!m) return value;
-  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
 
 function txCell(text, className) {
   const s = document.createElement("span");
@@ -468,6 +469,9 @@ function setupAddModal() {
     const result = addTransaction(data);
     if (result.error) return fields.showResultError(result);
 
+    // clear the top bar search so the new transaction is visible
+    SiteSearch.clear();
+
     // show the newest transaction: it is at the top of the "All" tab
     showTxTab("all");
     txPage = 1;
@@ -664,6 +668,9 @@ document.addEventListener("DOMContentLoaded", function () {
   setupAddModal();
   setupEditModal();
   setupFilterModal();
+
+  // top bar search: filter the table live as you type
+  SiteSearch.onChange = function () { txPage = 1; renderTransactions(); };
 
   renderTransactions();
 });

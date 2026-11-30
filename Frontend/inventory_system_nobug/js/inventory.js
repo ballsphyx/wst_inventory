@@ -1,18 +1,20 @@
-// ===== Inventory: table, tabs, pagination, Add + Edit Product pop-ups =====
+// ===== Inventory: table, tabs, pagination, Filters, Add + Edit Product pop-ups =====
 // Each product looks like:
 //   { id: "123456", name: "Samsung S26", image: "https://.../s26.jpg", price: 799, stock: 12, category: "phone", status: "In Stock" }
 // "image" and "status" are optional. Status is worked out from stock if it's missing.
 
 const PAGE_SIZE = 13;
-let currentFilter = "all";
+let currentFilter = "all";       // the tab: all / In Stock / Low Stock / Out of Stock
 let currentPage = 1;
+let productFilters = {};         // what was chosen in the Filters pop-up: { category, status, minPrice, maxPrice }
 
 /* ------------------------------------------------------------------
    DATA LAYER: the ONLY place the backend needs to connect.
    For now products are kept in this browser's localStorage so you can
    test the pop-ups. When the backend is ready, replace these three
    functions with calls to the server:
-     getProducts()          -> GET all products
+     getProducts()          -> GET all products (the Filters can be sent as
+                               ?category=&status=&minPrice=&maxPrice=)
      addProduct(data)       -> POST a new product
      updateProduct(id, data)-> PUT/PATCH an existing product
 ------------------------------------------------------------------ */
@@ -79,6 +81,11 @@ const STATUS_CLASS = { "In Stock": "st-in", "Low Stock": "st-low", "Out of Stock
 
 const PENCIL = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 000-1.4l-2.35-2.35a1 1 0 00-1.4 0l-1.85 1.85 3.75 3.75 1.85-1.85z"/></svg>';
 
+function capitalize(text) {
+  const s = String(text || "").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function cell(text, className) {
   const s = document.createElement("span");
   if (className) s.className = className;
@@ -116,9 +123,37 @@ function editCell(id) {
   return s;
 }
 
+/* ------------------------------ Filters ------------------------------ */
+// narrows the list by what was chosen in the Filters pop-up (and the top bar search)
+function applyProductFilters(list) {
+  const f = productFilters;
+  return list.filter(function (p) {
+    if (!SiteSearch.matches([p.name, p.id, p.category, statusOf(p)])) return false;   // top bar search
+    if (f.category && String(p.category || "").trim().toLowerCase() !== f.category) return false;
+    if (f.status && statusOf(p) !== f.status) return false;
+    const price = Number(p.price);
+    if (f.minPrice != null && !(price >= f.minPrice)) return false;
+    if (f.maxPrice != null && !(price <= f.maxPrice)) return false;
+    return true;
+  });
+}
+
+// the Filters button shows how many filters are on
+function updateFiltersButton() {
+  const count = Object.keys(productFilters).length;
+  const btn = document.getElementById("filtersBtn");
+  const badge = document.getElementById("fCount");
+  btn.classList.toggle("on", count > 0);
+  badge.hidden = count === 0;
+  badge.textContent = count;
+}
+
 function render() {
   const all = getProducts();
-  const filtered = currentFilter === "all" ? all : all.filter(function (p) { return statusOf(p) === currentFilter; });
+  const narrowed = applyProductFilters(all);
+  const filtered = currentFilter === "all" ? narrowed : narrowed.filter(function (p) { return statusOf(p) === currentFilter; });
+  updateFiltersButton();
+
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   currentPage = Math.min(Math.max(currentPage, 1), pages);
 
@@ -163,7 +198,7 @@ function showTab(filter) {
   });
 }
 
-/* ---------------- Shared helpers for both pop-ups ---------------- */
+/* ---------------- Shared helpers for the pop-ups ---------------- */
 
 // Opens/closes a pop-up with the fade + slide animation.
 // Discard is the ONLY way to leave without saving (like the dashboard pop-up).
@@ -263,6 +298,9 @@ function setupAddModal() {
 
     addProduct(data);
 
+    // clear the top bar search so the new product is visible
+    SiteSearch.clear();
+
     // jump to the last page of "All" so the new product is visible
     showTab("all");
     currentPage = Number.MAX_SAFE_INTEGER;   // render() trims this to the last page
@@ -352,6 +390,111 @@ function setupEditModal() {
   });
 }
 
+/* ------------------------- Filters pop-up ------------------------- */
+function setupFilterModal() {
+  const openBtn = document.getElementById("filtersBtn");
+  const form = document.getElementById("filterForm");
+  const category = document.getElementById("fCategory");
+  const status = document.getElementById("fStatus");
+  const minInput = document.getElementById("fMin");
+  const maxInput = document.getElementById("fMax");
+  const error = document.getElementById("filterError");
+  const all = [category, status, minInput, maxInput];
+
+  // an empty dropdown looks like a placeholder
+  function syncEmpty(el) {
+    if (el.tagName === "SELECT") el.classList.toggle("is-empty", !el.value);
+  }
+  [category, status].forEach(function (el) {
+    el.addEventListener("change", function () { syncEmpty(el); });
+  });
+
+  function clearErrors() {
+    error.textContent = "";
+    all.forEach(function (el) { el.classList.remove("has-error"); });
+  }
+
+  function fail(message, field) {
+    error.textContent = message;
+    field.classList.add("has-error");
+    field.focus();
+  }
+
+  // category choices come from the products that exist, so they grow as you add products
+  function fillCategories() {
+    const seen = {};
+    getProducts().forEach(function (p) {
+      const k = String(p.category || "").trim().toLowerCase();
+      if (k && !seen[k]) seen[k] = capitalize(p.category);
+    });
+
+    category.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "All categories";
+    category.appendChild(first);
+
+    Object.keys(seen).sort().forEach(function (k) {
+      const o = document.createElement("option");
+      o.value = k;
+      o.textContent = seen[k];
+      category.appendChild(o);
+    });
+  }
+
+  const modal = createModal(document.getElementById("filterModal"), category, function () {
+    openBtn.focus();
+  });
+
+  openBtn.addEventListener("click", function () {
+    fillCategories();
+    category.value = productFilters.category || "";
+    status.value = productFilters.status || "";
+    minInput.value = productFilters.minPrice != null ? String(productFilters.minPrice) : "";
+    maxInput.value = productFilters.maxPrice != null ? String(productFilters.maxPrice) : "";
+    all.forEach(syncEmpty);
+    clearErrors();
+    modal.open();
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    clearErrors();
+
+    const chosen = {};
+    if (category.value) chosen.category = category.value;
+    if (status.value) chosen.status = status.value;
+
+    const minText = minInput.value.trim().replace(/,/g, "");
+    const maxText = maxInput.value.trim().replace(/,/g, "");
+
+    if (minText !== "") {
+      const n = Number(minText);
+      if (!isFinite(n) || n < 0) return fail("Please enter a valid amount, like 100.", minInput);
+      chosen.minPrice = n;
+    }
+    if (maxText !== "") {
+      const n = Number(maxText);
+      if (!isFinite(n) || n < 0) return fail("Please enter a valid amount, like 1000.", maxInput);
+      chosen.maxPrice = n;
+    }
+    if (chosen.minPrice != null && chosen.maxPrice != null && chosen.minPrice > chosen.maxPrice) {
+      return fail("The minimum price can't be higher than the maximum.", minInput);
+    }
+
+    productFilters = chosen;
+    currentPage = 1;
+    render();
+    modal.close();
+  });
+
+  document.getElementById("fClear").addEventListener("click", function () {
+    all.forEach(function (el) { el.value = ""; syncEmpty(el); });
+    clearErrors();
+  });
+  document.getElementById("filterDiscardBtn").addEventListener("click", modal.close);
+}
+
 /* ------------------------------ Start ------------------------------ */
 document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("tabs").addEventListener("click", function (e) {
@@ -367,7 +510,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   setupAddModal();
   setupEditModal();
+  setupFilterModal();
 
-  // Filters gets its pop-up in the next step.
+  // top bar search: filter the table live as you type
+  SiteSearch.onChange = function () { currentPage = 1; render(); };
+
   render();
 });

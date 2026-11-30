@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Inventory | Inventory System</title>
   <link rel="icon" type="image/png" href="../images/logo_4k.png" />
-
+ 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-
+ 
   <link rel="stylesheet" href="../css/layout.css" />
   <link rel="stylesheet" href="../css/components.css" />
   <link rel="stylesheet" href="../css/inventory.css" />
-
+ 
   <!-- Login protection: turn this on once the layout is finished. -->
   <!-- <script src="../js/guard.js"></script> -->
 </head>
 <body data-page="inventory">
-
+ 
   <div class="app">
     <header class="topbar" id="topbar"></header>
     <aside class="sidebar" id="sidebar"></aside>
-
+ 
     <main class="content inv" id="content">
-
+ 
       <div class="toolbar">
         <div class="tabs" id="tabs">
           <button type="button" class="tab active" data-filter="all">All</button>
@@ -34,9 +34,9 @@
         </div>
         <button type="button" class="btn-add" id="addProductBtn">+ Add Product</button>
       </div>
-
+ 
       <section class="table-card">
-
+ 
         <div class="t-head">
           <h2>Details</h2>
           <button type="button" class="btn-filters" id="filtersBtn">
@@ -44,41 +44,42 @@
               <path d="M4 7h16M7 12h10M10 17h4" />
             </svg>
             Filters
+            <span class="f-count" id="fCount" hidden></span>
           </button>
         </div>
-
+ 
         <div class="cols t-cols">
           <span>Products</span><span>Product ID</span><span>Price</span>
           <span>Stock</span><span>Category</span><span>Status</span><span></span>
         </div>
-
+ 
         <div class="rows" id="rows"></div>
-
+ 
         <div class="pager">
           <button type="button" class="pg-btn" id="prevBtn">Previous</button>
           <span class="page-info" id="pageInfo">Page <b>1</b> of <b>1</b></span>
           <button type="button" class="pg-btn" id="nextBtn">Next</button>
         </div>
-
+ 
       </section>
-
+ 
     </main>
   </div>
-
+ 
   <!-- Pop-up: Add Product -->
   <div class="modal-overlay" id="addModal" hidden aria-hidden="true">
     <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="addTitle">
-
+ 
       <h2 class="dialog-title" id="addTitle">Add Product</h2>
       <p class="dialog-sub">Enter the details for the new product below</p>
-
+ 
       <form id="addForm" novalidate>
-
+ 
         <div class="f-row">
           <label for="pName">Product Name</label>
           <input type="text" id="pName" name="name" placeholder="Enter product name" autocomplete="off" />
         </div>
-
+ 
         <div class="f-row">
           <label for="pCategory">Category</label>
           <select id="pCategory" name="category">
@@ -90,37 +91,37 @@
             <option value="other">Other</option>
           </select>
         </div>
-
+ 
         <div class="f-row">
           <label for="pPrice">Price</label>
           <input type="text" id="pPrice" name="price" placeholder="Enter product price" inputmode="decimal" autocomplete="off" />
         </div>
-
+ 
         <p class="form-error" id="addError" role="alert" hidden></p>
-
+ 
         <div class="dialog-actions">
           <button type="button" class="btn-discard" id="discardBtn">Discard</button>
           <button type="submit" class="btn-submit">Add Product</button>
         </div>
-
+ 
       </form>
     </section>
   </div>
-
+ 
   <!-- Pop-up: Edit Product (same look as Add Product) -->
   <div class="modal-overlay" id="editModal" hidden aria-hidden="true">
     <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="editTitle">
-
+ 
       <h2 class="dialog-title" id="editTitle">Edit Product</h2>
       <p class="dialog-sub">Enter the details for the new product below</p>
-
+ 
       <form id="editForm" novalidate>
-
+ 
         <div class="f-row">
           <label for="eName">Product Name</label>
           <input type="text" id="eName" name="name" placeholder="Enter product name" autocomplete="off" />
         </div>
-
+ 
         <div class="f-row">
           <label for="eCategory">Category</label>
           <select id="eCategory" name="category">
@@ -132,24 +133,75 @@
             <option value="other">Other</option>
           </select>
         </div>
-
+ 
         <div class="f-row">
           <label for="ePrice">Price</label>
           <input type="text" id="ePrice" name="price" placeholder="Enter product price" inputmode="decimal" autocomplete="off" />
         </div>
-
+ 
         <p class="form-error" id="editError" role="alert" hidden></p>
-
+ 
         <div class="dialog-actions">
           <button type="button" class="btn-discard" id="editDiscardBtn">Discard</button>
           <button type="submit" class="btn-submit">Edit Product</button>
         </div>
-
+ 
       </form>
     </section>
   </div>
-
+ 
+  <!-- Pop-up: Filters -->
+  <div class="modal-overlay" id="filterModal" hidden aria-hidden="true">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="filterTitle">
+ 
+      <h2 class="dialog-title" id="filterTitle">Filter Products</h2>
+      <p class="dialog-sub">Choose what you want to see in the table</p>
+ 
+      <form id="filterForm" novalidate>
+ 
+        <div class="f-row">
+          <label for="fCategory">Category</label>
+          <select id="fCategory" name="category">
+            <option value="">All categories</option>
+          </select>
+        </div>
+ 
+        <div class="f-row">
+          <label for="fStatus">Status</label>
+          <select id="fStatus" name="status">
+            <option value="">All statuses</option>
+            <option value="In Stock">In Stock</option>
+            <option value="Low Stock">Low Stock</option>
+            <option value="Out of Stock">Out of Stock</option>
+          </select>
+        </div>
+ 
+        <div class="f-row">
+          <label for="fMin">Min Price</label>
+          <input type="text" id="fMin" name="minPrice" placeholder="Enter amount" inputmode="decimal" autocomplete="off" />
+        </div>
+ 
+        <div class="f-row last">
+          <label for="fMax">Max Price</label>
+          <input type="text" id="fMax" name="maxPrice" placeholder="Enter amount" inputmode="decimal" autocomplete="off" />
+        </div>
+ 
+        <button type="button" class="f-clear" id="fClear">Clear filters</button>
+ 
+        <p class="form-error" id="filterError" role="alert"></p>
+ 
+        <div class="dialog-actions">
+          <button type="button" class="btn-discard" id="filterDiscardBtn">Discard</button>
+          <button type="submit" class="btn-submit">Apply Filters</button>
+        </div>
+ 
+      </form>
+    </section>
+  </div>
+ 
   <script src="../js/layout.js"></script>
+  <script src="../js/search.js"></script>
   <script src="../js/inventory.js"></script>
 </body>
 </html>
+ 

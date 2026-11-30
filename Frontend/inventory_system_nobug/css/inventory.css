@@ -90,6 +90,15 @@
 .btn-filters svg { width: 1.4rem; height: 1.4rem; }
 .btn-filters:hover { background: #f6f6f6; }
 
+/* Filters button once something is applied: green outline + a small number */
+.btn-filters.on { border-color: #2a5c47; background: #f1f7f4; color: #1b3f31; }
+.f-count {
+  min-width: 1.7rem; height: 1.7rem; padding: 0 0.45rem;
+  border-radius: 999px; background: #1b3f31; color: #fff;
+  font-size: 1rem; line-height: 1.7rem; text-align: center;
+}
+.f-count[hidden] { display: none; }
+
 /* shared column layout for the header row and every row */
 .cols {
   display: grid;
@@ -166,7 +175,7 @@
 }
 .page-info b { font-weight: 600; }
 
-/* ---------- Pop-up: Add Product ---------- */
+/* ---------- Pop-ups: Add Product + Edit Product ---------- */
 /* Sizes measured from your Figma: the box is centered in the content area */
 .dialog {
   grid-column: 2;
@@ -297,7 +306,8 @@
 .btn-discard:hover { background: #8f3e3e; }
 
 .btn-submit {
-  width: 9.9rem;
+  min-width: 9.9rem;
+  padding: 0 1.4rem;
   background: #5c8374;
 }
 .btn-submit:hover { background: #4d6f62; }
@@ -305,4 +315,98 @@
 .dialog-actions button:focus-visible {
   outline: 0.125rem solid #2563eb;
   outline-offset: 0.15rem;
+}
+
+/* ---------- Pop-up: Filters ---------- */
+/* Same method as the Transactions pop-ups: every size is "N * --u", and --u shrinks on short
+   windows, so the box always fits and stays centered. These rules only touch the Filters
+   pop-up, so Add Product and Edit Product stay exactly as you approved them. */
+#filterModal.modal-overlay {
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+}
+
+#filterModal .dialog {
+  --u: min(1rem, 1.55vh);
+  width: calc(42 * var(--u));
+  padding: calc(4.4 * var(--u)) calc(2.8 * var(--u)) calc(4.4 * var(--u)) calc(2.4 * var(--u));
+  border-radius: calc(0.8 * var(--u));
+  box-shadow: 0 calc(0.4 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.3);
+}
+
+#filterModal .dialog-title {
+  font-size: calc(1.8 * var(--u));
+  line-height: calc(2.2 * var(--u));
+}
+
+#filterModal .dialog-sub {
+  margin: calc(0.4 * var(--u)) 0 calc(3.2 * var(--u));
+  font-size: calc(1 * var(--u));
+  line-height: calc(1.4 * var(--u));
+}
+
+#filterModal .f-row {
+  grid-template-columns: calc(13.7 * var(--u)) 1fr;
+  height: calc(3.6 * var(--u));
+  margin-bottom: calc(1.8 * var(--u));
+}
+#filterModal .f-row.last { margin-bottom: 0; }
+
+#filterModal .f-row label { font-size: calc(1.25 * var(--u)); }
+
+#filterModal .f-row input,
+#filterModal .f-row select {
+  height: calc(3.6 * var(--u));
+  padding: 0 calc(1.1 * var(--u));
+  border-width: calc(0.1 * var(--u));
+  border-radius: calc(0.6 * var(--u));
+  font-size: calc(1.15 * var(--u));
+}
+
+#filterModal .f-row select {
+  background-position: right calc(1 * var(--u)) center;
+  background-size: calc(1.3 * var(--u));
+}
+
+/* "All ..." looks like a placeholder until something is picked */
+#filterModal .f-row select.is-empty { color: #9a9a9a; }
+
+/* small "Clear filters" link under the fields */
+.f-clear {
+  display: block;
+  margin: calc(1 * var(--u)) 0 0 auto;
+  height: calc(2 * var(--u));
+  border: none;
+  background: none;
+  color: #2a5c47;
+  font-family: inherit;
+  font-size: calc(1.05 * var(--u));
+  text-decoration: underline;
+  cursor: pointer;
+}
+.f-clear:hover { color: #1b3f31; }
+
+/* the error line always keeps its space, so the pop-up never changes size */
+#filterModal .form-error {
+  height: calc(2 * var(--u));
+  margin-top: calc(1.2 * var(--u));
+  font-size: calc(1.05 * var(--u));
+  line-height: calc(2 * var(--u));
+}
+
+#filterModal .dialog-actions {
+  margin-top: calc(2.2 * var(--u));
+  gap: calc(6.75 * var(--u));
+}
+
+#filterModal .dialog-actions button {
+  height: calc(3.3 * var(--u));
+  border-radius: calc(0.3 * var(--u));
+  font-size: calc(1.05 * var(--u));
+}
+#filterModal .btn-discard { width: calc(8.6 * var(--u)); }
+#filterModal .btn-submit { min-width: calc(9.9 * var(--u)); padding: 0 calc(1.4 * var(--u)); }
+
+#filterModal .dialog-actions button:focus-visible {
+  outline-width: calc(0.125 * var(--u));
+  outline-offset: calc(0.15 * var(--u));
 }

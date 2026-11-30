@@ -633,8 +633,14 @@ function renderReport() {
   showChange("cItems", s.changes.items);
   showChange("cAvg", s.changes.avg);
 
-  // table (narrowed by the Filters pop-up)
-  const rowsData = applyFilters(reportKind, report.rows);
+  // table (narrowed by the Filters pop-up, then by the top bar search)
+  const rowsData = applyFilters(reportKind, report.rows).filter(function (r) {
+    return SiteSearch.matches([
+      r.first,
+      typeof r.second === "string" ? r.second : "",
+      r.status, r.movement, r.user
+    ]);
+  });
   updateFiltersButton();
 
   const pages = Math.max(1, Math.ceil(rowsData.length / size));
@@ -676,6 +682,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!KINDS[kind]) return;
 
     document.querySelectorAll(".rtab").forEach(function (t) { t.classList.toggle("active", t === tab); });
+    SiteSearch.clear();                             // a search for one report would look like an empty table on another
     reportKind = kind;
     reportPage = 1;
     renderReport();
@@ -698,6 +705,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.getElementById("prevBtn").addEventListener("click", function () { reportPage--; renderReport(); });
   document.getElementById("nextBtn").addEventListener("click", function () { reportPage++; renderReport(); });
+
+  // top bar search: filter the table live as you type
+  SiteSearch.onChange = function () { reportPage = 1; renderReport(); };
 
   // The Filters button is wired in report-filters.js
   renderReport();
